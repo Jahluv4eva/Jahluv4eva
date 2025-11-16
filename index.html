@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USVI Owner-Builder Interactive Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #4A4A4A;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 350px;
+        }
+        .phase-step {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .phase-step.active {
+            background-color: #A67E5F;
+            color: #FFFFFF;
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .phase-step.active .phase-icon {
+            background-color: #FFFFFF;
+            color: #A67E5F;
+        }
+        .phase-connector {
+            flex-grow: 1;
+            height: 2px;
+            background-color: #D3C5B8;
+        }
+        @media (max-width: 1023px) {
+            .phase-connector {
+                display: none;
+            }
+        }
+
+        /* AI Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 40;
+            transition: opacity 0.3s ease;
+        }
+        .modal-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+            background: #FFFFFF;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+        .modal-body {
+            overflow-y: auto;
+            padding: 1.5rem;
+            /* Simple prose styling for AI content */
+            line-height: 1.6;
+        }
+        .modal-body h4 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #493829;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .modal-body ul {
+            list-style-type: disc;
+            list-style-position: inside;
+            padding-left: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .modal-body li {
+            margin-bottom: 0.5rem;
+        }
+        .modal-body strong {
+            color: #A67E5F;
+            font-weight: 600;
+        }
+        .modal-close-btn {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background: #F8F7F4;
+            color: #A67E5F;
+            border-radius: 9999px;
+            width: 2rem;
+            height: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .modal-close-btn:hover {
+            background: #D3C5B8;
+            color: #493829;
+        }
+
+        /* Loading Spinner */
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #D3C5B8;
+            border-top-color: #A67E5F;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+    </style>
+</head>
+<body>
+    <main class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-12 md:mb-16">
+            <h1 class="text-4xl md:text-5xl font-black text-[#493829]">USVI Owner-Builder Project Dashboard</h1>
+            <p class="text-lg md:text-xl text-[#A67E5F] mt-2">An Interactive Guide to Navigating Your Residential Build</p>
+        </header>
+
+        <section id="dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12 md:mb-16">
+            <div class="lg:col-span-1 bg-white rounded-lg shadow-md p-6 flex flex-col justify-center items-center text-center">
+                <h2 class="text-xl font-bold text-[#493829] mb-2">Total Project Timeline</h2>
+                <p class="text-sm text-gray-500 mb-4">From initial planning to final occupancy.</p>
+                <div id="total-timeline" class="text-7xl font-black text-[#A67E5F]">12-34</div>
+                <div class="text-xl font-bold text-[#493829]">Months</div>
+            </div>
+            <div class="lg:col-span-2 bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-bold text-[#493829] text-center mb-4">Estimated Cost Apportionment</h2>
+                <p class="text-sm text-gray-500 text-center mb-4">This chart illustrates a typical breakdown of project expenses. "Soft Costs" include design fees, engineering, and surveys, while "Hard Costs" represent materials and labor.</p>
+                <div class="chart-container">
+                    <canvas id="costChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="process-roadmap" class="bg-white rounded-lg shadow-md p-6 md:p-8 mb-12 md:mb-16">
+            <h2 class="text-2xl md:text-3xl font-bold text-[#493829] text-center mb-2">The 7-Phase Construction Roadmap</h2>
+            <p class="text-gray-500 text-center mb-8">Building in the USVI follows a structured, multi-phase process from concept to completion. Click each step below to see a detailed breakdown of its purpose, key tasks, and responsible parties.</p>
+
+            <div id="phase-visualizer" class="flex flex-col lg:flex-row items-center justify-center w-full mb-8">
+                </div>
+
+            <div id="phase-details" class="bg-[#F8F7F4] rounded-lg p-6 min-h-[200px] transition-opacity duration-500">
+                </div>
+        </section>
+
+        <section id="critical-risks" class="bg-white rounded-lg shadow-md p-6 md:p-8">
+            <h2 class="text-2xl md:text-3xl font-bold text-[#493829] text-center mb-2">Critical Risks & Common Failures</h2>
+            <p class="text-gray-500 text-center mb-8">Successfully passing inspections is crucial for staying on schedule and on budget. This chart highlights the most common and impactful inspection failures owner-builders face in the USVI, emphasizing the need for strict adherence to engineering plans and building codes.</p>
+            <div class="chart-container h-96 max-h-[450px]">
+                <canvas id="failuresChart"></canvas>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- AI Modal -->
+    <div id="ai-modal" class="hidden">
+        <div class="modal-overlay ai-modal-close"></div>
+        <div class="modal-container">
+            <header class="flex items-center justify-between p-4 border-b border-[#D3C5B8]">
+                <h3 id="ai-modal-title" class="text-xl font-bold text-[#493829]">AI-Powered Tips</h3>
+                <button class="modal-close-btn ai-modal-close" aria-label="Close modal">
+                    <span>&times;</span>
+                </button>
+            </header>
+            <div id="ai-modal-body" class="modal-body">
+                <!-- AI content will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center mt-8 md:mt-12 py-6 border-t border-[#D3C5B8]">
+        <p class="text-sm text-gray-500">This interactive guide is for informational purposes only. Verify all code, fee, and procedural requirements with the USVI DPNR.</p>
+    </footer>
+
+    <script>
+        // API Key for Gemini. Leave as "" - it will be populated by the environment.
+        const apiKey = "";
+
+        const appData = {
+            palette: {
+                dark: '#493829',
+                accent: '#A67E5F',
+                lightAccent: '#D3C5B8',
+                background: '#F8F7F4',
+                white: '#FFFFFF',
+                gray: '#4A4A4A'
+            },
+            phases: [
+                { id: 1, title: 'Planning', icon: '📝', duration: '4–12 weeks', purpose: 'To conduct due diligence, assemble a professional team, and develop a buildable, code-compliant design before formally applying for permits.', tasks: ['Verify Property Details (Zoning, Flood Zone)', 'Hire Licensed Architect & Structural Engineer', 'Develop Schematic Designs', 'Conduct Site Analysis'], parties: 'Owner-Builder, Architect, Engineer, Surveyor' },
+                { id: 2, title: 'Permitting', icon: '📄', duration: '4–16 weeks', purpose: 'To prepare and submit a complete and accurate permit application package to the Department of Planning and Natural Resources (DPNR) for review.', tasks: ['Finalize Construction Documents', 'Complete DPNR Application Forms', 'Submit Package & Pay Fees', 'Respond to Agency Comments'], parties: 'Owner-Builder, Architect/Engineer' },
+                { id: 3, title: 'Procurement', icon: '🚚', duration: '2–6 weeks', purpose: 'To prepare the site, secure materials and labor, and set up for a safe and organized construction phase once the permit is issued.', tasks: ['Select & Vet Subcontractors', 'Procure Long-Lead Materials', 'Prepare Site & Temporary Utilities', 'Obtain Builder\'s Risk Insurance'], parties: 'Owner-Builder, Licensed Trades' },
+                { id: 4, title: 'Construction', icon: '🏗️', duration: '6–18+ months', purpose: 'To execute the construction according to the approved plans, passing all required inspections along the way.', tasks: ['Foundation & Rebar Placement', 'Framing & Structural Connections (Hurricane Straps)', 'Roofing & Dry-In', 'MEP Rough-In'], parties: 'Owner-Builder, Subcontractors, DPNR Inspectors' },
+                { id: 5, title: 'Inspections', icon: '🔍', duration: 'Ongoing', purpose: 'To manage the inspection process efficiently and avoid costly rework by knowing what inspectors look for.', tasks: ['Request Inspections 24-48 Hours in Advance', 'Be On-Site with Stamped Plans', 'Keep a Detailed Inspection Log'], parties: 'Owner-Builder, DPNR Inspectors' },
+                { id: 6, title: 'Corrections', icon: '🛠️', duration: 'As needed', purpose: 'To formally address any failed inspections, document the fixes, and successfully pass re-inspection.', tasks: ['Receive Correction Notice', 'Perform and Document All Fixes', 'Request Re-inspection', 'Pay Any Associated Fees'], parties: 'Owner-Builder, Subcontractors' },
+                { id: 7, title: 'Closeout', icon: '🔑', duration: '2–4 weeks', purpose: 'To pass all final inspections and receive the official Certificate of Occupancy, allowing legal inhabitation of the home.', tasks: ['Schedule Final Building, Electrical, & Plumbing Inspections', 'Obtain Utility Approvals (WAPA)', 'Apply for Certificate of Occupancy'], parties: 'Owner-Builder, DPNR, WAPA' }
+            ]
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const chartDefaultOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: appData.palette.gray,
+                            font: { family: "'Inter', sans-serif" }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                const item = tooltipItems[0];
+                                let label = item.chart.data.labels[item.dataIndex];
+                                return Array.isArray(label) ? label.join(' ') : label;
+                            }
+                        }
+                    }
+                }
+            };
+
+            function wrapLabel(str, maxWidth = 16) {
+                if (str.length <= maxWidth) return str;
+                const words = str.split(' ');
+                const lines = [];
+                let currentLine = '';
+                words.forEach(word => {
+                    if ((currentLine + word).length > maxWidth) {
+                        lines.push(currentLine.trim());
+                        currentLine = '';
+                    }
+                    currentLine += word + ' ';
+                });
+                lines.push(currentLine.trim());
+                return lines;
+            }
+
+            new Chart(document.getElementById('costChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Hard Costs (Labor/Materials)', 'Soft Costs (Design/Eng.)', 'Permits & Fees'],
+                    datasets: [{
+                        data: [75, 20, 5],
+                        backgroundColor: [appData.palette.accent, appData.palette.lightAccent, appData.palette.dark],
+                        borderColor: appData.palette.white,
+                        borderWidth: 4
+                    }]
+                },
+                options: chartDefaultOptions
+            });
+
+            const failuresLabels = [
+                'Incorrect Rebar Cover',
+                'Improper Hurricane Straps',
+                'Work Covered Before Inspection',
+                'Deviation from Stamped Plans',
+                'Improper Window/Door Flashing'
+            ].map(label => wrapLabel(label));
+
+            new Chart(document.getElementById('failuresChart'), {
+                type: 'bar',
+                data: {
+                    labels: failuresLabels,
+                    datasets: [{
+                        label: 'Impact & Frequency Score',
+                        data: [95, 92, 88, 80, 75],
+                        backgroundColor: appData.palette.accent,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    ...chartDefaultOptions,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: '#e0e0e0' } },
+                        y: { grid: { display: false } }
+                    },
+                    plugins: { ...chartDefaultOptions.plugins, legend: { display: false } }
+                }
+            });
+
+            const phaseVisualizer = document.getElementById('phase-visualizer');
+            const phaseDetailsContainer = document.getElementById('phase-details');
+
+            appData.phases.forEach((phase, index) => {
+                const stepEl = document.createElement('div');
+                stepEl.className = 'phase-step flex flex-col items-center p-4 rounded-lg';
+                stepEl.dataset.phaseId = phase.id;
+                stepEl.innerHTML = `
+                    <div class="phase-icon w-16 h-16 rounded-full bg-[#D3C5B8] flex items-center justify-center text-3xl mb-2 transition-colors duration-300">${phase.icon}</div>
+                    <h3 class="font-bold">${phase.title}</h3>
+                `;
+                phaseVisualizer.appendChild(stepEl);
+
+                if (index < appData.phases.length - 1) {
+                    const connectorEl = document.createElement('div');
+                    connectorEl.className = 'phase-connector';
+                    phaseVisualizer.appendChild(connectorEl);
+                }
+            });
+
+            function displayPhaseDetails(phaseId) {
+                const phase = appData.phases.find(p => p.id === phaseId);
+                if (!phase) return;
+
+                document.querySelectorAll('.phase-step').forEach(step => {
+                    step.classList.toggle('active', parseInt(step.dataset.phaseId) === phaseId);
+                });
+
+                phaseDetailsContainer.style.opacity = 0;
+                setTimeout(() => {
+                    phaseDetailsContainer.innerHTML = `
+                        <h3 class="text-xl font-bold text-[#493829] mb-2">${phase.id}. ${phase.title} <span class="text-base font-normal text-gray-500 ml-2">(${phase.duration})</span></h3>
+                        <p class="mb-4 text-gray-600">${phase.purpose}</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <h4 class="font-bold text-[#A67E5F]">Key Tasks:</h4>
+                                <ul class="list-disc list-inside text-sm text-gray-700">
+                                    ${phase.tasks.map(task => `<li>${task}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-[#A67E5F]">Responsible Parties:</h4>
+                                <p class="text-sm text-gray-700">${phase.parties}</p>
+                            </div>
+                        </div>
+                        <div class="mt-6 text-center">
+                            <button id="get-ai-tips-btn" data-phase-id="${phase.id}" class="bg-[#A67E5F] text-white font-bold py-2 px-6 rounded-lg shadow hover:bg-[#493829] transition-all duration-300 transform hover:scale-105">
+                                ✨ Get AI-Powered Tips for this Phase
+                            </button>
+                        </div>
+                    `;
+                    phaseDetailsContainer.style.opacity = 1;
+                }, 200);
+            }
+
+            phaseVisualizer.addEventListener('click', (e) => {
+                const step = e.target.closest('.phase-step');
+                if (step) {
+                    displayPhaseDetails(parseInt(step.dataset.phaseId));
+                }
+            });
+
+            // --- AI Modal & API Logic ---
+
+            const aiModal = document.getElementById('ai-modal');
+            const aiModalTitle = document.getElementById('ai-modal-title');
+            const aiModalBody = document.getElementById('ai-modal-body');
+
+            // Show/hide modal
+            function showAIModal(title, contentHTML) {
+                aiModalTitle.textContent = title;
+                aiModalBody.innerHTML = contentHTML;
+                aiModal.classList.remove('hidden');
+            }
+
+            function closeAIModal() {
+                aiModal.classList.add('hidden');
+                aiModalBody.innerHTML = ''; // Clear content
+            }
+
+            // Centralized click listener for dynamic buttons
+            document.addEventListener('click', (e) => {
+                // Handle AI Tips button click
+                if (e.target && e.target.id === 'get-ai-tips-btn') {
+                    const phaseId = parseInt(e.target.dataset.phaseId);
+                    if (phaseId) {
+                        getAITips(phaseId);
+                    }
+                }
+                // Handle modal close clicks
+                if (e.target && e.target.closest('.ai-modal-close')) {
+                    closeAIModal();
+                }
+            });
+
+            /**
+             * Gets AI-powered tips for a specific phase.
+             * @param {number} phaseId - The ID of the phase to get tips for.
+             */
+            async function getAITips(phaseId) {
+                const phase = appData.phases.find(p => p.id === phaseId);
+                if (!phase) return;
+
+                const modalTitle = `✨ AI Tips for: ${phase.title}`;
+                const loadingHTML = '<div class="loading-spinner"></div><p class="text-center text-gray-600">Generating advice... Please wait.</p>';
+                showAIModal(modalTitle, loadingHTML);
+
+                const systemPrompt = "You are an expert construction advisor specializing in the US Virgin Islands (USVI) owner-builder process. You are friendly, helpful, and provide specific, actionable advice. You understand USVI's unique hurricane-resistant building codes (based on the IBC) and logistical challenges (materials, inspections).";
+
+                const userQuery = `I am in the '${phase.title}' phase of my owner-builder project in the USVI. My main tasks are: ${phase.tasks.join(', ')}. Based on this, please provide a detailed list of pro-tips, common pitfalls to avoid, and specific questions I should ask my architect, engineer, or DPNR inspector. Format the response in simple HTML using <h4> for subheadings, <ul>, <li>, and <strong> tags for emphasis.`;
+
+                try {
+                    const resultText = await callGeminiApi(systemPrompt, userQuery);
+                    // The prompt asks for HTML, so we can set it directly
+                    showAIModal(modalTitle, resultText);
+                } catch (error) {
+                    console.error("Error fetching AI tips:", error);
+                    let errorMessage = `<p class="text-red-600">Sorry, an error occurred while generating tips. Please check your connection and try again.</p>`;
+                    if (error.message && (error.message.includes("401") || error.message.includes("Unauthorized"))) {
+                        errorMessage = `<p class="text-red-600"><strong>Authentication Error (401)</strong></p>
+                                        <p class="mt-2 text-gray-700">The request was not authorized. This can sometimes be a temporary issue.</p>
+                                        <p class="mt-2 text-gray-700">Please try again in a few moments. If the problem persists, it may be an issue with the environment's API key configuration.</p>
+                                        <p class="text-sm text-gray-500 mt-2">(${error.message})</p>`;
+                    } else {
+                         errorMessage += `<p class="text-sm text-gray-500 mt-2">${error.message}</p>`;
+                    }
+                    showAIModal("Error", errorMessage);
+                }
+            }
+
+            /**
+             * Calls the Gemini API with exponential backoff.
+             * @param {string} systemPrompt - The system instruction for the model.
+             * @param {string} userQuery - The user's query.
+             * @returns {Promise<string>} - The generated text response.
+             */
+            async function callGeminiApi(systemPrompt, userQuery) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                    generationConfig: {
+                        // Request HTML output
+                        responseMimeType: "text/html",
+                    }
+                };
+
+                let retries = 3;
+                let delay = 1000;
+
+                while (retries > 0) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            let errorBody = "Something went wrong";
+                            try {
+                                // Try to parse the error response from the API
+                                const errorJson = await response.json();
+                                errorBody = errorJson?.error?.message || response.statusText;
+                            } catch (e) {
+                                // Fallback if parsing error body fails
+                                errorBody = response.statusText;
+                            }
+                            throw new Error(`API Error: ${response.status} ${errorBody}`);
+                        }
+
+                        const result = await response.json();
+                        const candidate = result.candidates?.[0];
+
+                        if (candidate && candidate.content?.parts?.[0]?.text) {
+                            return candidate.content.parts[0].text;
+                        } else {
+                            throw new Error("Invalid response structure from API.");
+                        }
+
+                    } catch (error) {
+                        console.warn(`API call failed (retries left: ${retries - 1}):`, error.message);
+                        retries--;
+                        if (retries === 0) {
+                            throw error; // Rethrow last error
+                        }
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2; // Exponential backoff
+                    }
+                }
+            }
+
+            // --- End of AI Logic ---
+
+            displayPhaseDetails(1);
+        });
+    </script>
+</body>
+</html>
